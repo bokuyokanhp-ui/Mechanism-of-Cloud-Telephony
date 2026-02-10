@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="クラウド電話の仕組みを解説する学習ノート。導入事例を参考に、構成要素、通話フロー、番号引き継ぎ、運用設計までを整理。">
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+    <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+    <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet">
+    <title>クラウド電話学習ノート：導入事例に学ぶ</title>
+    <style>
+        :root {
+            --primary-blue: #004085;
+            --accent-blue: #007bff;
+            --accent-cyan: #00c3ff;
+            --bg-light: #f0f7ff;
+            --white: #ffffff;
+            --text-main: #333;
+            --text-secondary: #444;
+            --border-light: #e0e7ff;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.12);
+            --transition-base: 0.3s ease;
+            --green-accent: #28a745;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+            line-height: 1.8;
+            color: var(--text-main);
+            margin: 0;
+            padding: 130px 15px 40px;
+            background-color: var(--bg-light);
+            -webkit-text-size-adjust: 100%;
+        }
+
+        h1 {
+            color: var(--primary-blue);
+            border-bottom: 4px solid var(--accent-blue);
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: clamp(1.2em, 4vw, 1.5em);
+        }
+
+        h2 {
+            color: var(--white);
+            background: var(--primary-blue);
+            margin-top: 40px;
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-size: clamp(1em, 3vw, 1.2em);
+            border-left: 8px solid var(--accent-cyan);
+            scroll-margin-top: 100px;
+        }
+
+        h3 {
+            color: var(--primary-blue);
+            margin-top: 25px;
+            border-bottom: 2px solid var(--accent-blue);
+            padding-bottom: 5px;
+            font-size: clamp(0.95em, 2.5vw, 1.1em);
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-light);
+            transition: transform var(--transition-base), box-shadow var(--transition-base);
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+        }
+
+        .card-title {
+            font-weight: bold;
+            color: var(--accent-blue);
+            display: block;
+            margin-bottom: 10px;
+            font-size: clamp(0.95em, 2.5vw, 1.05em);
+            border-left: 4px solid var(--accent-blue);
+            padding-left: 10px;
+        }
+
+        .card-detail {
+            font-size: clamp(0.85em, 2vw, 0.95em);
+            color: var(--text-secondary);
+        }
+
+        .card-analogy {
+            background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+            border-left: 5px solid #ff9800;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-analogy .card-title {
+            color: #e65100;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .card-analogy .card-title::before {
+            content: '💡';
+            margin-right: 8px;
+            font-size: 1.2em;
+        }
+
+        .card-analogy .card-detail {
+            color: #5d4037;
+            line-height: 1.8;
+        }
+
+        .card-summary {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-left: 5px solid var(--green-accent);
+            padding: 20px;
+            margin: 25px 0;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-summary .card-title {
+            color: #1b5e20;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .card-summary .card-title::before {
+            content: '✅';
+            margin-right: 8px;
+            font-size: 1.1em;
+        }
+
+        .card-summary .card-detail {
+            color: #2e7d32;
+            line-height: 1.8;
+        }
+
+        .section-intro {
+            font-size: clamp(0.9em, 2.2vw, 1em);
+            color: var(--text-secondary);
+            line-height: 1.9;
+            margin-bottom: 20px;
+            padding: 0 5px;
+        }
+
+        .back-to-top {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            background: var(--accent-blue);
+            color: var(--white);
+            border: none;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            font-size: 1.3em;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            z-index: 990;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease, background 0.3s ease;
+        }
+
+        .back-to-top.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .back-to-top:hover {
+            background: #0062cc;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px 15px;
+            margin-top: 40px;
+            color: var(--text-secondary);
+            font-size: 0.85em;
+            border-top: 2px solid var(--border-light);
+        }
+
+        details {
+            background-color: var(--white);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        summary {
+            font-weight: bold;
+            padding: 18px;
+            cursor: pointer;
+            color: #1a1a1a;
+            list-style: none;
+            position: relative;
+            font-size: clamp(0.95em, 2.5vw, 1.1em);
+            background: #f8fbff;
+            border-bottom: 1px solid #eee;
+            user-select: none;
+            transition: background-color var(--transition-base);
+        }
+
+        summary:hover {
+            background: #f0f7ff;
+        }
+
+        summary:focus {
+            outline: 2px solid var(--accent-blue);
+            outline-offset: -2px;
+        }
+
+        summary::after {
+            content: '▼';
+            position: absolute;
+            right: 18px;
+            color: var(--accent-blue);
+            transition: transform var(--transition-base);
+        }
+
+        details[open] summary::after {
+            transform: rotate(180deg);
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .math-block {
+            background: #2c3e50;
+            padding: 20px 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+            color: #ecf0f1;
+            font-family: 'Courier New', monospace;
+            font-size: clamp(0.95em, 3vw, 1.1em);
+            border-left: 10px solid var(--accent-blue);
+            overflow-x: auto;
+        }
+
+        .note {
+            background-color: #eef9ff;
+            border-left: 6px solid var(--accent-blue);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+            font-size: clamp(0.85em, 2vw, 0.95em);
+        }
+
+        .warning {
+            background-color: #fffaf0;
+            border-left: 6px solid #ff9800;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+            font-size: clamp(0.85em, 2vw, 0.95em);
+        }
+
+        .ticker-container {
+            width: 100%;
+            overflow: hidden;
+            background-color: var(--primary-blue);
+            color: white;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 990;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            border-bottom: 3px solid var(--accent-blue);
+        }
+
+        .ticker-wrap {
+            white-space: nowrap;
+            animation: ticker 45s linear infinite;
+            will-change: transform;
+        }
+
+        .ticker-item {
+            display: inline-block;
+            margin-right: 60px;
+            font-weight: bold;
+            font-size: clamp(0.75em, 2vw, 0.85em);
+        }
+
+        @keyframes ticker {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .menu-button {
+            position: fixed;
+            top: 60px;
+            right: 20px;
+            background: var(--accent-blue);
+            color: var(--white);
+            border: none;
+            border-radius: 999px;
+            padding: 10px 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            z-index: 991;
+        }
+
+        .menu-button:hover,
+        .menu-button:focus {
+            background: #0062cc;
+            outline: none;
+        }
+
+        .popup-menu {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(900px, 92vw);
+            max-height: 80vh;
+            background: var(--white);
+            border-radius: 15px;
+            box-shadow: var(--shadow-lg);
+            z-index: 1002;
+            overflow: hidden;
+        }
+
+        .popup-menu.open {
+            display: block;
+        }
+
+        .popup-menu .popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .popup-menu .popup-header h3 {
+            margin: 0;
+            font-size: 1.1em;
+        }
+
+        .popup-menu .close-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.5em;
+            cursor: pointer;
+            padding: 5px 10px;
+        }
+
+        .popup-menu .popup-content {
+            padding: 15px 10px 20px;
+            overflow-y: auto;
+            max-height: calc(80vh - 60px);
+        }
+
+        .popup-menu .popup-content a {
+            display: block;
+            padding: 10px 18px;
+            text-decoration: none;
+            font-size: clamp(0.85em, 2.5vw, 0.95em);
+            color: var(--text-main);
+            border-bottom: 1px solid #f0f7ff;
+            transition: background-color var(--transition-base), color var(--transition-base), padding-left var(--transition-base);
+        }
+
+        .popup-menu .popup-content a:hover,
+        .popup-menu .popup-content a:focus {
+            background-color: var(--bg-light);
+            color: var(--accent-blue);
+            padding-left: 25px;
+            outline: none;
+        }
+
+        .popup-menu .popup-content details {
+            margin-bottom: 12px;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .overlay.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .timeline-link-container {
+            width: 100%;
+            margin: 30px 0;
+        }
+
+        .timeline-link-box {
+            margin: 20px 0;
+            padding: 20px;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow-md);
+            border: 2px solid var(--accent-blue);
+            transition: all 0.3s ease;
+        }
+
+        .timeline-link-box:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .timeline-link {
+            display: block;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: color 0.3s ease;
+        }
+
+        .timeline-link:hover {
+            color: var(--primary-blue);
+        }
+
+        .timeline-link strong {
+            display: block;
+            font-size: 1.2em;
+            color: var(--primary-blue);
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .timeline-link:hover strong {
+            color: var(--accent-blue);
+        }
+
+        .timeline-link .link-url {
+            display: block;
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            margin-top: 8px;
+        }
+
+        .timeline-description {
+            margin-top: 20px;
+            padding: 15px;
+            background: var(--bg-light);
+            border-radius: 8px;
+            line-height: 1.8;
+            color: var(--text-main);
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 110px 10px 30px;
+            }
+
+            .menu-button {
+                top: 58px;
+                right: 10px;
+            }
+
+            .popup-menu {
+                width: 95vw;
+                max-height: 85vh;
+            }
+
+            .ticker-container {
+                height: 45px;
+            }
+
+            .card,
+            details {
+                margin-bottom: 15px;
+            }
+
+            .content {
+                padding: 15px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ticker-container" role="marquee" aria-live="polite">
+        <div class="ticker-wrap">
+            <span class="ticker-item">📞 仕組みの核：クラウドPBXとSIPで拠点・端末を一体化</span>
+            <span class="ticker-item">🔁 代表番号の継続：番号引き継ぎで顧客体験を維持</span>
+            <span class="ticker-item">🖥️ 端末の自由度：PC/スマホ/固定電話を同一番号で運用</span>
+            <span class="ticker-item">🛡️ 信頼性：冗長化と運用監視で通話品質を守る</span>
+        </div>
+    </div>
+
+    <button class="menu-button" id="openMenu" aria-haspopup="dialog" aria-controls="popupMenu">目次</button>
+
+    <div class="overlay" id="overlay" aria-hidden="true"></div>
+
+    <div id="popupMenu" class="popup-menu" aria-label="目次ナビゲーション" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="popup-header">
+            <h3>📑 目次</h3>
+            <button class="close-btn" id="closeBtn" aria-label="メニューを閉じる">&times;</button>
+        </div>
+        <div class="popup-content">
+            <details>
+                <summary>1. 導入事例の要点</summary>
+                <div class="menu-section-content">
+                    <a href="#case-summary">セクション全体</a>
+                    <a href="#case-summary-key">クラウド化で解消できる課題</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>2. クラウド電話の歴史</summary>
+                <div class="menu-section-content">
+                    <a href="#history">セクション全体</a>
+                    <a href="#history-steps">技術の進化と普及の流れ</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>3. クラウド電話の全体像</summary>
+                <div class="menu-section-content">
+                    <a href="#overview">セクション全体</a>
+                    <a href="#overview-definition">オンプレPBXからの置き換えポイント</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>4. NATとアドレス設計</summary>
+                <div class="menu-section-content">
+                    <a href="#nat">セクション全体</a>
+                    <a href="#nat-basics">NATの基本と役割</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>5. FWと境界制御</summary>
+                <div class="menu-section-content">
+                    <a href="#firewall">セクション全体</a>
+                    <a href="#firewall-basics">FWの仕組みと判断基準</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>6. システム構成</summary>
+                <div class="menu-section-content">
+                    <a href="#architecture">セクション全体</a>
+                    <a href="#architecture-components">主要コンポーネント</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>7. 通話フロー</summary>
+                <div class="menu-section-content">
+                    <a href="#call-flow">セクション全体</a>
+                    <a href="#call-flow-detail">発信・着信の流れ</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>8. 番号引き継ぎと代表番号運用</summary>
+                <div class="menu-section-content">
+                    <a href="#numbering">セクション全体</a>
+                    <a href="#numbering-port">番号ポータビリティとDID</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>9. 端末と働き方</summary>
+                <div class="menu-section-content">
+                    <a href="#devices">セクション全体</a>
+                    <a href="#devices-usage">PC・スマホ・固定電話の役割</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>10. 信頼性と品質</summary>
+                <div class="menu-section-content">
+                    <a href="#reliability">セクション全体</a>
+                    <a href="#reliability-controls">冗長化・品質制御</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>11. セキュリティと運用</summary>
+                <div class="menu-section-content">
+                    <a href="#security-ops">セクション全体</a>
+                    <a href="#security-ops-controls">認証・暗号化・監査</a>
+                </div>
+            </details>
+
+            <details>
+                <summary>12. 導入ステップ</summary>
+                <div class="menu-section-content">
+                    <a href="#deployment">セクション全体</a>
+                    <a href="#deployment-steps">設計から切替まで</a>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <main>
+        <h1>クラウド電話学習ノート：導入事例に学ぶ</h1>
+
+        <section id="case-summary">
+            <h2>1. 導入事例の要点</h2>
+            <details>
+                <summary id="case-summary-key">クラウド化で解消できる課題</summary>
+                <div class="content">
+                    <p>導入事例では、オンプレPBXの保守負担や故障リスクを減らしつつ、<strong>代表番号の維持</strong>と<strong>働き方の柔軟化</strong>を実現しています。</p>
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：自社ビルから賃貸オフィスへの引っ越し</span>
+                        <p class="card-detail">オンプレPBXからクラウド電話への移行は、「自社ビルから設備完備の賃貸オフィスへ引っ越す」ようなものです。自社ビルでは電気・水道・空調の管理を全部自分でやりますが、賃貸オフィスならビル管理会社が面倒を見てくれます。電話番号（住所）はそのまま使えるので、お客さんには変化が見えません。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">代表番号の継続</span>
+                        <p class="card-detail">番号を変えずにクラウド化できるため、BtoCの問い合わせ体験を維持できます。名刺、Webサイト、広告媒体の修正が不要で、お客さんには裏側の変化が見えません。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">BtoCとBtoBとは</span>
+                        <p class="card-detail">BtoCは一般消費者向けの窓口対応、BtoBは法人・取引先向けの窓口対応を指します。BtoCでは代表番号の継続性が特に重要で、BtoBでは内線や直通番号の利便性が重視されます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">業務効率化</span>
+                        <p class="card-detail">PCやスマホで代表番号の発着信が可能になり、予約やフロント業務が効率化します。場所に縛られず通話できるため、館内移動中や在宅勤務でも応対品質を維持できます。</p>
+                    </div>
+                    <div class="timeline-link-container">
+                        <div class="timeline-link-box">
+                            <a class="timeline-link" href="https://biz.kddi.com/usecase/case_300/" target="_blank" rel="noopener">
+                                <strong>参考：KDDI法人 導入事例（クラウド電話）</strong>
+                                <span class="link-url">https://biz.kddi.com/usecase/case_300/</span>
+                            </a>
+                            <div class="timeline-description">
+                                代表番号の引き継ぎと業務効率化の効果が整理された導入事例です。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="history">
+            <h2>2. クラウド電話の歴史</h2>
+            <details>
+                <summary id="history-steps">技術の進化と普及の流れ</summary>
+                <div class="content">
+                    <p>クラウド電話は、PBXのIP化とネットワーク帯域の拡大、クラウド基盤の成熟が重なって普及しました。以下は簡易的な流れです。</p>
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：郵便から電子メールへの進化</span>
+                        <p class="card-detail">電話の歴史は「手紙→電報→電話→メール」の進化に似ています。昔は交換手が手動で回線をつないでいました（人が手紙を届けるイメージ）。それが自動交換機になり（郵便ポスト）、IP電話になり（Eメール）、今ではクラウドで世界中どこでも同じ番号が使えます（Gmailのようなクラウドメール）。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">1990年代：オンプレPBXが主流</span>
+                        <p class="card-detail">PBXを社内に設置し、固定回線で運用。拠点ごとに設備が必要でした。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">PBXが無い時代の運用</span>
+                        <p class="card-detail">内線交換はできず、各部署や担当者が個別の回線を持つか、受付が電話を手動で取り次いでいました。拠点や人が増えるほど運用負荷が大きくなりました。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">手動交換とは</span>
+                        <p class="card-detail">交換手が受話器と交換盤で回線をつなぐ方式です。通話のたびに人が対応するため、規模拡大に伴って運用が複雑化しました。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">PBXの歴史（概要）</span>
+                        <p class="card-detail">手動交換から始まり、構内交換機として社内に導入されました。後にデジタル化が進み、さらにIP化・クラウド化へと発展しました。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">2000年代：VoIPとSIPの普及</span>
+                        <p class="card-detail">IP電話やSIPが広がり、音声をIP網で運ぶ運用が一般化しました。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">2010年代：クラウドPBXの登場</span>
+                        <p class="card-detail">PBX機能がクラウド提供となり、拠点追加や席替えが柔軟になりました。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">2020年代：モバイル・コラボ統合</span>
+                        <p class="card-detail">スマホやPCアプリ統合が進み、在宅や分散拠点での利用が加速しました。</p>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="overview">
+            <h2>3. クラウド電話の全体像</h2>
+            <details>
+                <summary id="overview-definition">オンプレPBXからの置き換えポイント</summary>
+                <div class="content">
+                    <p>クラウド電話は、PBX機能をクラウドに移し、拠点や端末はネットワークで接続します。ハード故障のリスクや保守負担が低減されます。</p>
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：自家発電からコンセントへ</span>
+                        <p class="card-detail">オンプレPBXは「自家発電機を家に置く」ようなものです。自分で燃料を買い、メンテナンスし、壊れたら修理します。クラウド電話は「コンセントから電気を使う」感覚。電力会社（クラウド事業者）が発電・送電・保守をしてくれるので、使う側はプラグを差すだけで電気が来ます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">オンプレPBXとは</span>
+                        <p class="card-detail">社内にPBX機器を設置し、内線・外線・着信分配などを自社設備で制御する方式です。設備更新や保守、障害対応を自社で担うため、運用負荷や故障リスクが課題になりやすいです。</p>
+                    </div>
+                    <div class="warning">
+                        <strong>硫黄がオンプレPBXに与える影響：</strong><br>
+                        温泉地など硫黄成分がある環境では、硫化ガスが金属表面と反応して接点が劣化しやすくなります。腐食が進むと接触抵抗が増え、通話の不安定化や故障の原因になります。基板も腐食や絶縁劣化が起こりやすいため、密閉筐体や空調、定期点検などの対策が重要です。
+                    </div>
+                    <div class="card">
+                        <span class="card-title">PBXとは</span>
+                        <p class="card-detail">PBX（Private Branch Exchange）は企業内の内線交換機です。内線同士の通話、外線との発着信、転送や保留などの基本機能をまとめて制御します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">クラウドとは</span>
+                        <p class="card-detail">インターネット経由でサーバーやソフトウェアを利用する仕組みです。設備を自社で持たずに必要な機能を利用でき、更新や保守はサービス側が担います。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">コントロールプレーン</span>
+                        <p class="card-detail">ユーザー認証、内線番号の管理、着信ルール（IVR・スキルルーティング等）をクラウド上で集中管理する領域です。音声データとは分離されており、SIPなどの信号プロトコルで制御します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">コントロールプレーンとは</span>
+                        <p class="card-detail">通話の開始・終了、着信先の決定、権限判定など「通話を制御する情報」を扱う領域です。音声データとは分離され、SIPなどの信号で制御します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">IVR（自動音声応答）とは</span>
+                        <p class="card-detail">音声ガイダンスで用件を振り分ける仕組みです。番号入力や選択肢に応じて担当部署へ転送し、代表番号の一次受付を自動化します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">IVRの詳しい役割</span>
+                        <p class="card-detail">IVRはInteractive Voice Responseの略です。営業時間案内、よくある用件の自動振り分け、担当部署への転送などを自動化します。待ち時間短縮や一次対応の効率化に効果があります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">着信分配とは</span>
+                        <p class="card-detail">着信を複数の担当者に自動で振り分ける仕組みです。順番（ラウンドロビン）、同時呼び出し、空き優先などのルールで応答率を高めます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">着信分配の仕組み</span>
+                        <p class="card-detail">キューに着信を一時的に保持し、空き状況や優先度に応じて担当者へ配信します。応答がない場合は次の担当へ回すなど、ルールに沿って自動処理します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">スキルルーティングとは</span>
+                        <p class="card-detail">問い合わせ内容や担当者のスキルに応じて最適な窓口へ接続する方式です。IVRの選択肢や履歴情報と連携し、解決率を向上させます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">メディアプレーン</span>
+                        <p class="card-detail">実際の音声データはRTP（Real-time Transport Protocol）で伝送されます。SBCやメディアサーバーが音声の品質管理、録音、ガイダンス再生などを担い、コントロールプレーンとは独立して動作します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">IP（Internet Protocol）とは</span>
+                        <p class="card-detail">ネットワーク上でデータを宛先へ届けるための基本規約です。音声や信号もIPでパケット化して送るため、電話とネットワークが統合されます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">VoIPとは</span>
+                        <p class="card-detail">音声をIPネットワーク上でやり取りする技術です。従来の電話回線より柔軟に拠点や端末を統合でき、クラウド電話の基盤になります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">VoIPの仕組み（詳説）</span>
+                        <p class="card-detail">音声はコーデックで圧縮され、IPパケットとして送信されます。SIPが通話の開始・終了を制御し、RTPで音声が流れます。遅延や損失が品質に直結するため、QoSや帯域確保が重要です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">RTP（Real-time Transport Protocol）とは</span>
+                        <p class="card-detail">音声や映像をリアルタイムに運ぶための通信方式です。音声データを小さなパケットに分け、遅延や揺らぎを抑えながら配信します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SIP/RTP通信とは</span>
+                        <p class="card-detail">SIPはSession Initiation Protocolの略です。通話の開始・終了などの制御を行い、RTPが音声データを運びます。制御と音声を分離することで、品質と運用性を両立します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">RTPの仕組み（詳説）</span>
+                        <p class="card-detail">音声はコーデックで圧縮され、一定間隔でRTPパケット化されます。各パケットにはシーケンス番号とタイムスタンプが入り、受信側は順序の入れ替えや欠損を検知し、ジッタバッファで到着のばらつきを吸収します。統計はRTCPで共有され、遅延や損失に応じて品質を監視・調整します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">RTCPとは</span>
+                        <p class="card-detail">RTPの品質情報を共有する制御プロトコルです。遅延やパケット損失などの統計を送受信し、通話品質の監視や調整に活用されます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">シーケンス番号とは</span>
+                        <p class="card-detail">RTPパケットに連番を付けることで、到着順の入れ替えや欠損を検知します。欠損があれば補正や再生制御に利用されます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">欠損時の補正と再生制御</span>
+                        <p class="card-detail">連番の欠落を検知すると、受信側は無音挿入や前後の音声を補完する処理を行います。ジッタバッファと再生タイミングを調整し、音声の乱れを最小限に抑えます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">タイムスタンプとは</span>
+                        <p class="card-detail">音声データの再生タイミングを示す情報です。受信側はタイムスタンプを基準に再生順と間隔を調整し、自然な音声に整えます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">タイムスタンプの付与方法</span>
+                        <p class="card-detail">送信側は音声サンプルの時間位置に基づいてタイムスタンプを付けます。コーデックのサンプル数に応じて一定間隔で増加させ、受信側はその差分で再生タイミングを決定します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ジッタバッファとは</span>
+                        <p class="card-detail">到着時間がばらつくパケットを一時的にためて、一定の間隔で再生する仕組みです。揺らぎを吸収し、音声の乱れを抑えます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">コーデックとは</span>
+                        <p class="card-detail">音声を圧縮・復元する方式です。帯域と音質のバランスを決め、通話品質や同時通話数に影響します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">圧縮・復元の仕組み</span>
+                        <p class="card-detail">送信側で音声を一定間隔に分割し、コーデックで周波数成分や予測情報を使ってデータ量を削減します。受信側は同じ方式で復元し、音声として再生します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SBC（Session Border Controller）とは</span>
+                        <p class="card-detail">外部回線と社内・クラウドの境界でSIP/音声通信を制御します。セキュリティ強化、NAT越え、品質制御、障害時の切替に関わります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">メディアサーバーとは</span>
+                        <p class="card-detail">音声のミキシング、ガイダンス再生、録音、保留音などを処理します。IVRや通話録音の基盤として動作します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">PSTN連携</span>
+                        <p class="card-detail">SIPトランクやゲートウェイを経由して、従来の公衆電話網（PSTN）と接続します。これにより、クラウド電話から固定電話や携帯電話への発着信が可能になり、外部との通話を維持できます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SIPトランクとは</span>
+                        <p class="card-detail">SIPを使って外部回線と接続する方式です。従来の回線をIP化し、クラウドPBXから外線発着信を行います。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ゲートウェイとは</span>
+                        <p class="card-detail">IPと従来回線（アナログ/ISDN）を変換する装置です。既存の回線や電話機器を活かしながら移行できます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">アナログ回線とは</span>
+                        <p class="card-detail">音声を電気信号としてそのまま伝送する従来の電話回線です。シンプルで広く普及しており、古い機器やFAXで使われることがあります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ISDNとは</span>
+                        <p class="card-detail">ISDNはIntegrated Services Digital Networkの略です。音声とデータをデジタルで伝送する回線で、複数チャネルを同時利用でき、過去のPBXや業務用電話で広く使われていました。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ISDNの仕組み（詳説）</span>
+                        <p class="card-detail">音声・データをデジタル信号にして交換機経由で伝送します。回線はチャネルに分割され、複数の通話を同時に扱える構成が特徴です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ISDNの歴史（概要）</span>
+                        <p class="card-detail">1990年代に企業向け回線として普及し、複数チャネルによる同時通話やデータ通信を支えました。のちにIP化が進み、SIPやクラウドへ移行が進みました。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">PSTN（公衆交換電話網）とは</span>
+                        <p class="card-detail">固定電話や携帯電話がつながる従来の電話網です。クラウド電話はPSTNと接続することで、外部への発着信や代表番号の運用を継続できます。</p>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="nat">
+            <h2>4. NATとアドレス設計</h2>
+            <details>
+                <summary id="nat-basics">NATの基本と役割</summary>
+                <div class="content">
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：会社の代表電話と内線番号</span>
+                        <p class="card-detail">NATは「会社の代表電話番号」のようなものです。社内の人は内線番号（プライベートIP）を持っていますが、外部の人は内線番号を直接かけられません。外部に電話するときは代表番号（グローバルIP）で発信し、かかってきた電話は受付が適切な内線へ取り次ぎます。これがNATの「変換」のイメージです。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">NATとは</span>
+                        <p class="card-detail">NAT（Network Address Translation）は、内部のプライベートIPを外部で使えるグローバルIPに変換する仕組みです。多数の端末が少数のグローバルIPを共有できるため、IPv4枯渇対策として広く使われています。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">NATとFWの役割まとめ</span>
+                        <p class="card-detail">NATはプライベートIPをグローバルIP（IPv4）へ変換する役割です。FWはACLに基づき、通信を許可するか拒否するかを決定します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">プライベートIPとは</span>
+                        <p class="card-detail">社内や家庭内で使うために予約されたIPアドレスです。インターネット上ではルーティングされず、外部通信にはNATなどの変換が必要です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">グローバルIPとは</span>
+                        <p class="card-detail">インターネット上で到達可能なIPアドレスです。世界で一意に割り当てられ、外部からの通信に使われます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">なぜNATが必要か</span>
+                        <p class="card-detail">プライベートIPはインターネット上でルーティングされないため、そのままでは外部に到達できません。NATで送信元をグローバルIPに変換することで、外部通信を成立させます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">NATの副次的な効果</span>
+                        <p class="card-detail">外部から内部端末へ直接到達しにくくなるため、見かけ上の露出は減ります。ただし、通信の許可・拒否を厳密に制御するのはFW/ACLなどの役割です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">VoIPでの課題</span>
+                        <p class="card-detail">SIP/SDPには通話先IPやポート情報が含まれるため、NATがあると実際の到達先と情報がズレて通話が不安定になりやすいです。このためSBCがSDPを書き換えたりメディア中継を行います。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">IPv6との関係</span>
+                        <p class="card-detail">IPv6はアドレス枯渇を解消しますが、IPv4しか対応していない相手も多く、実運用ではデュアルスタックやNAT併用が続いています。クラウド電話の相互接続もIPv4前提が残るため、当面はNAT設計が重要です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">IPv4枯渇とは</span>
+                        <p class="card-detail">IPv4のグローバルIPアドレスは約43億個しかなく、世界中の端末に個別に配ると足りません。そのためNATでプライベートIPを共有し、少数のグローバルIPで多数の端末をインターネットに接続しています。長期的にはIPv6への移行が進められていますが、IPv4しか対応していない相手やサービスがまだ残っているため、当面はIPv4/NATの併用が続きます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">なぜIPv6だけにできないか</span>
+                        <p class="card-detail">IPv6はアドレス枯渇を根本解決しますが、現実にはIPv4のみ対応の相手・サービス・回線が残っています。クラウド電話のSIPトランクや相互接続もIPv4前提の場合が多く、完全なIPv6移行には時間がかかります。そのため多くの環境でIPv4/IPv6併用（デュアルスタック）の設計になっています。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">NATと境界制御の関係</span>
+                        <p class="card-detail">境界制御の目的でNATが残る可能性はあります。ただしそれは副次的効果であり、通信の許可・拒否はFW/ACLで行うのが基本です。IPv6が普及してもFW/ACLによる境界制御は引き続き必要であり、NATが担っていた「外部から見えにくくする」効果はFW/ACLで明示的に制御する形へ移行します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">旅館・ホテルでのNAT設計</span>
+                        <p class="card-detail">旅館やホテルでは業務用LAN、来客Wi-Fi、監視カメラ、IoTなど複数のネットワークが共存します。プライベートIPで内部を設計し、外部との接続はNAT＋FW/SBCで制御することで、内部情報の露出を防ぎつつ、正当な通信（SIP/RTP等）だけを許可する構成が一般的です。</p>
+                    </div>
+                    <div class="card-summary">
+                        <span class="card-title">ポイント：NATの全体像</span>
+                        <p class="card-detail">NATは「プライベートIPをグローバルIPに変換」する仕組みです。IPv4枯渇が根本原因で広まり、IPv6未対応の相手がいるため当面は併用が続きます。セキュリティはNATだけでなく、FW/ACLで明示的に制御するのが基本です。</p>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="firewall">
+            <h2>5. FWと境界制御</h2>
+            <details>
+                <summary id="firewall-basics">FWの仕組みと判断基準</summary>
+                <div class="content">
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：建物の警備員と入館証</span>
+                        <p class="card-detail">FWは「ビルの入口にいる警備員」です。訪問者リスト（ACL）を持っていて、名前（IPアドレス）と目的（ポート番号）をチェックします。リストにある人だけ通し、それ以外はお断り。さらに、社員が外出して戻ってきたときは「さっき出たね」と覚えていて通します（ステートフル）。突然知らない人が入ろうとしても「予約がない」と断られます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">FW（ファイアウォール）とは</span>
+                        <p class="card-detail">ネットワークの出入口で通信を「許可する／拒否する」仕組みです。外部からの不正アクセスや、内部から外への不要な通信を制御します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ACLとルール評価</span>
+                        <p class="card-detail">FWはACL（アクセス制御ルールの一覧）に従って通過可否を決めます。送信元IP/宛先IP、ポート番号、プロトコル、通信方向を上から順に評価し、最初に一致したルールが適用されます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ステートフルの仕組み</span>
+                        <p class="card-detail">多くのFWは通信の状態（セッション）を追跡します。内部から開始した通信の戻りだけを許可し、外部から突然来た通信はセッションが無いため拒否されるのが基本です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ポート/プロトコルの許可とは</span>
+                        <p class="card-detail">TCP/UDPのどちらを許可するか、どのポート番号を開けるかを指定します。許可されていないポートへの通信はFWが拒否し、不要なサービス露出を防ぎます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">デフォルト拒否と最小権限</span>
+                        <p class="card-detail">必要な通信だけ許可し、それ以外は拒否する設計が基本です。例外ルールを先に書き、最後に広い拒否ルールを置く運用が一般的です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">FWの主な種類</span>
+                        <p class="card-detail">パケットフィルタ型（L3/L4）は高速だが内容解析はしません。ステートフルFWは通信の流れを確認します。アプリケーションFW（L7）はSIPやHTTPなどの内容まで検査できます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ゾーン分割と境界制御</span>
+                        <p class="card-detail">業務ネットワーク、来客Wi-Fi、監視カメラなどをゾーン分けし、必要な通信だけを許可します。境界を越える通信はFWで制御されます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">クラウド電話での設計ポイント</span>
+                        <p class="card-detail">SIP制御はSIPトランクやクラウドPBXのIPだけ許可し、他は拒否します。RTPは動的ポートを使うため、許可範囲（ポートレンジ）を必要最小限に絞る設計が重要です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">NATとの違い</span>
+                        <p class="card-detail">NATはIP/ポートの変換、FWは通信の許可/拒否です。NATにも副次的な防御効果はありますが、境界制御の主役はFW/ACLです。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ポート番号とは</span>
+                        <p class="card-detail">ポート番号は、1つのIPアドレスに対して「どのアプリケーション・サービス宛の通信か」を識別するための番号（0〜65535）です。FWはこのポート番号を条件にして、通信の許可・拒否を判断します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ポート番号の分類</span>
+                        <p class="card-detail">ウェルノウンポート（0〜1023）はHTTP:80、HTTPS:443、SIP:5060など標準サービスが使います。登録済みポート（1024〜49151）は特定アプリ用、ダイナミックポート（49152〜65535）はクライアントが一時的に使います。FWではこの番号を基に「SIPの5060だけ許可」「それ以外は拒否」といった制御を行います。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ポート番号の設定</span>
+                        <p class="card-detail">FWの管理画面（GUIまたはCLI）で、許可するポート番号・プロトコル（TCP/UDP）を指定します。初期状態は「全拒否」が多く、必要なポートだけを明示的に開ける設計が基本です。クラウド電話ではSIP（5060/5061）やRTP（動的ポートレンジ）を許可対象にします。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ログと監視</span>
+                        <p class="card-detail">FWログは不正アクセスや異常トラフィックの検知に使います。許可/拒否の履歴を残すことで、トラブル対応やセキュリティ監査が容易になります。定期的にログを確認し、不審なアクセスパターンがないか監視することが重要です。</p>
+                    </div>
+                    <div class="card-summary">
+                        <span class="card-title">ポイント：FWの基本原則</span>
+                        <p class="card-detail">FWは「ACLに基づき、IPアドレス・ポート番号・プロトコルの条件で通信の許可/拒否を決定する装置」です。NATが「変換」を担うのに対し、FWは「制御」を担います。初期設定は全拒否、必要な通信だけを許可する「最小権限」の考え方が基本です。</p>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="architecture">
+            <h2>6. システム構成</h2>
+            <details>
+                <summary id="architecture-components">主要コンポーネント</summary>
+                <div class="content">
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：ホテルのフロントと各部門</span>
+                        <p class="card-detail">クラウド電話のシステムは「ホテル」に似ています。クラウドPBXは「フロント」で、お客様の電話を受け付けて適切な部屋（担当者）につなぎます。SBCは「正面玄関の警備」で、怪しい人を入れません。ゲートウェイは「外部の郵便局との連絡窓口」で、外の世界（固定電話網）とつなぐ役割です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">クラウドPBX</span>
+                        <p class="card-detail">内線通話、転送、保留、着信分配、IVR、通話録音など従来のPBX機能をクラウドで提供します。管理画面から設定変更でき、拠点追加や席替えも迅速に対応できます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">クラウドPBXの詳しい役割</span>
+                        <p class="card-detail">番号管理、ユーザー/端末の登録、着信ルール（IVR・キュー・スキルルーティング）、通話録音、通話履歴の保管などを集中管理します。拠点追加や席替えも管理画面で変更でき、保守はサービス側で実施されます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SBC（Session Border Controller）</span>
+                        <p class="card-detail">外部回線と社内・クラウドの境界に配置され、SIP通信のセキュリティと通話品質を担保します。不正アクセスの遮断、NAT越え、暗号化の終端など、安全な通話を実現する要の装置です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SBCの詳しい役割</span>
+                        <p class="card-detail">不正アクセス対策（認証・遮断）、NAT越え、暗号化の終端、通話セッションの制御、帯域制御やフェイルオーバーの判定などを担います。外部回線と社内・クラウドを安全に接続する要となります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SBCの仕組み（詳説）</span>
+                        <p class="card-detail">SIPシグナリングを解析し、必要に応じてヘッダを書き換えたり、メディア経路を中継したりします。ACLやレート制限で不正を抑止し、NAT越えや暗号化の終端で通信を安定化します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ACLとは</span>
+                        <p class="card-detail">Access Control Listの略で、通信を許可・拒否するルールの一覧です。許可された送信元だけを通すことで、不正アクセスを抑制します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SBCの運用面のポイント</span>
+                        <p class="card-detail">SIPヘッダの正規化や通話数制限、攻撃検知などで安定稼働を支えます。ログや監視情報を活用して障害時の原因特定も行います。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">NAT越えとは</span>
+                        <p class="card-detail">社内ネットワークのNAT環境でもSIP/RTP通信を成立させる仕組みです。アドレス変換の影響を補正し、外部との通話が途切れないようにします。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">NATとは</span>
+                        <p class="card-detail">Network Address Translationの略で、内部アドレスを外部アドレスに変換する仕組みです。複数端末で1つのグローバルIPを共有できます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">品質制御とは</span>
+                        <p class="card-detail">通話の遅延・損失・ジッタを監視し、優先制御や経路切替で品質を維持する仕組みです。SBCやネットワーク機器で制御されます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">フェイルオーバーとは</span>
+                        <p class="card-detail">障害発生時に自動で代替経路やバックアップ機器へ切り替える仕組みです。通話の継続性を確保し、サービス停止を最小化します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">バックアップ機器の例</span>
+                        <p class="card-detail">冗長化されたSBCやメディアサーバー、回線の二重化、予備のルータ/スイッチなどが該当します。通常系が停止すると、待機系が自動的に引き継ぎます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">境界防御とは</span>
+                        <p class="card-detail">社内・クラウドと外部回線の境界で通信を監視・制御し、不正な接続や異常トラフィックを遮断する考え方です。SBCがこの役割を担い、通話の安全性と安定性を守ります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">異常トラフィックとは</span>
+                        <p class="card-detail">通常の通話に比べて急激に増える通信や不正なSIPリクエストなど、サービスに悪影響を与える通信です。境界防御で検知・遮断し、通話品質を守ります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">運用ポータル</span>
+                        <p class="card-detail">ユーザー登録、番号割り当て、着信ルール、通話ログの管理をWebブラウザから一元的に行えます。従来のPBXのように専門業者を呼ぶ必要がなく、管理者自身で設定変更が可能です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">端末群</span>
+                        <p class="card-detail">PC（ソフトフォン）、スマホアプリ、IP電話機が同一の代表番号・内線番号で発着信できます。場所や状況に応じて最適な端末を選べ、働き方の自由度が向上します。</p>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="call-flow">
+            <h2>7. 通話フロー</h2>
+            <details>
+                <summary id="call-flow-detail">発信・着信の流れ</summary>
+                <div class="content">
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：レストランの予約電話</span>
+                        <p class="card-detail">通話フローは「レストランの予約」に似ています。SIP（信号）は「予約の電話をかけて、日時と人数を伝える」部分。RTP（音声）は「実際に当日お店で食事する」部分です。予約（SIP）が成立しないと席（音声回線）は確保されません。予約係（クラウドPBX）が空き状況を確認し、OKなら席を押さえ、当日スムーズに案内されます。</p>
+                    </div>
+                    <p>信号（SIP）と音声（RTP）を分離して制御し、最適な経路で通話品質を確保します。</p>
+                    <div class="math-block">
+                        発信：端末 → クラウドPBX → SBC → SIPトランク → 相手先<br>
+                        着信：相手先 → SIPトランク → SBC → クラウドPBX → 着信先端末
+                    </div>
+                    <div class="card">
+                        <span class="card-title">通話フロー（詳細：発信）</span>
+                        <p class="card-detail">端末がSIPで発信要求を送り、クラウドPBXが認証と発信可否を判定します。SBCがセッションを確立し、SIPトランク経由で相手先へ呼び出し、応答後にRTPで音声が流れます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">通話フロー（詳細：着信）</span>
+                        <p class="card-detail">相手先からの着信はSIPトランク→SBC→クラウドPBXへ届き、IVRや着信分配のルールに従って端末が選定されます。端末が応答するとRTPで音声が開始されます。</p>
+                    </div>
+                    <div class="note">
+                        <strong>補足：</strong><br>
+                        代表番号への着信は、IVR・着信分配・スキルルーティングにより担当者へ自動接続できます。
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="numbering">
+            <h2>8. 番号引き継ぎと代表番号運用</h2>
+            <details>
+                <summary id="numbering-port">番号ポータビリティとDID</summary>
+                <div class="content">
+                    <p class="section-intro">既存番号の継続は顧客体験に直結します。番号ポータビリティにより、代表番号を維持したまま移行できます。番号が変わると顧客や取引先への周知が必要になり、混乱やビジネス機会の損失につながるため、番号引き継ぎはクラウド電話導入の重要ポイントです。</p>
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：引っ越しても住所が変わらない</span>
+                        <p class="card-detail">番号ポータビリティは「引っ越しても住所がそのまま使える」ようなものです。お客さんや取引先は今までと同じ番号に電話するだけ。裏側の仕組みがオンプレからクラウドに変わっても、外からは何も変わりません。名刺もWebサイトも書き換え不要です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">番号ポータビリティ</span>
+                        <p class="card-detail">既存の電話番号をそのままクラウド電話で使えるように、キャリア間で番号を移行する手続きです。移行先のクラウド事業者と現在のキャリアの間で調整が行われ、切替日を決めて移行します。移行中も通話が途切れないよう、並行運用期間を設けることが一般的です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">代表番号とは</span>
+                        <p class="card-detail">会社や施設の窓口として使われる共通の電話番号です。着信をIVRや着信分配で担当部署へ振り分けるため、顧客体験と業務効率の両方に影響します。旅館やホテルでは予約窓口の番号が代表番号にあたり、この番号が変わると予約サイトや広告もすべて修正が必要になります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">DID（直通番号）</span>
+                        <p class="card-detail">DID（Direct Inward Dialing）は、部署や担当者ごとに外線番号を割り当て、外部から直接内線へ接続できる仕組みです。代表番号経由ではなく、営業部や経理部に直接電話をかけられるため、取り次ぎの手間が減り、業務効率が上がります。</p>
+                    </div>
+                    <div class="card-summary">
+                        <span class="card-title">ポイント：番号引き継ぎの重要性</span>
+                        <p class="card-detail">番号が変わらないことで、顧客・取引先への影響をゼロにできます。名刺、Webサイト、広告、紙媒体すべての修正が不要になり、移行コストと混乱を最小化できます。</p>
+                    </div>
+                    <div class="warning">
+                        <strong>注意：</strong><br>
+                        番号移行には事前の調整と切替スケジュールが必要です。切替日はバックアップ経路も準備し、万が一の通話断に備えます。一部の番号は技術的にポータビリティ不可の場合もあるため、事前確認が必須です。
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="devices">
+            <h2>9. 端末と働き方</h2>
+            <details>
+                <summary id="devices-usage">PC・スマホ・固定電話の役割</summary>
+                <div class="content">
+                    <p class="section-intro">クラウド電話の大きなメリットは、PC・スマホ・IP電話機など複数の端末を同じ番号で利用できることです。場所や状況に応じて最適な端末を選べるため、働き方の自由度が大きく向上します。</p>
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：1つのメールアドレスを複数デバイスで使う</span>
+                        <p class="card-detail">Gmailを「PC」「スマホ」「タブレット」のどれからでも使えるのと同じです。クラウド電話なら、1つの代表番号をPC・スマホ・固定電話のどれからでも発着信できます。フロントではPC、館内移動中はスマホ、会議室ではIP電話機、というように使い分けられます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">PC＋ヘッドセット</span>
+                        <p class="card-detail">予約センターや受付で、通話しながら予約システムへの入力を同時に行えます。画面上で着信情報や顧客履歴を確認しながら応対できるため、対応品質が向上します。ソフトフォン（PC上の電話アプリ）を使うのが一般的です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">スマホアプリ</span>
+                        <p class="card-detail">専用アプリをインストールすることで、スマホが内線電話として機能します。館内移動中や在宅勤務でも代表番号で発着信でき、個人の携帯番号を公開する必要がありません。Wi-Fiでもモバイル回線でも利用可能です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">IP電話機</span>
+                        <p class="card-detail">従来の固定電話と同じ見た目・操作感で利用できるため、スタッフへの教育コストを最小限に抑えられます。受話器を取って番号を押すだけで通話でき、ITに詳しくないスタッフでも迷わず使えます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">IP電話機とは</span>
+                        <p class="card-detail">IPネットワーク（LAN）に接続して通話する専用端末です。従来のアナログ電話と異なり、電話回線ではなくLANケーブルで接続します。内線機能、保留・転送、スピーカーフォンなどの操作性は従来電話に近いため、現場の置き換えがスムーズです。PoE（LANケーブル経由の給電）対応の機種なら、電源ケーブルも不要です。</p>
+                    </div>
+                    <div class="card-summary">
+                        <span class="card-title">ポイント：端末選択の自由</span>
+                        <p class="card-detail">場所や業務に合わせて端末を選べるのがクラウド電話の強みです。同じ代表番号・内線番号を複数端末で共有でき、端末の追加・変更もクラウド上の設定だけで完了します。</p>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="reliability">
+            <h2>10. 信頼性と品質</h2>
+            <details>
+                <summary id="reliability-controls">冗長化・品質制御</summary>
+                <div class="content">
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：高速道路と優先レーン</span>
+                        <p class="card-detail">QoSは「高速道路の優先レーン」です。通常の車（データ通信）と救急車（音声通信）が混ざっていても、救急車は優先レーンを通れるので渋滞に巻き込まれません。ネットワークが混雑していても、音声パケットを優先することで、通話品質を守ります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">クラウド側の冗長化</span>
+                        <p class="card-detail">クラウド事業者はサーバー・ネットワーク・電源を多重化し、一部に障害が起きても自動でバックアップに切り替わる構成を採っています。利用者側で冗長化設備を持つ必要がなく、事業者が24時間監視・保守を行います。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">音声品質</span>
+                        <p class="card-detail">QoS（音声パケットの優先制御）、帯域制御（音声に必要な帯域の確保）、ジッタ対策（パケット到着のばらつき吸収）の3つを組み合わせ、遅延や途切れを低減します。これらが揃わないと通話品質が不安定になります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">QoSとは</span>
+                        <p class="card-detail">音声通信を優先的に通すための仕組みです。音声パケットに優先度を付け、混雑時でも通話品質を保ちます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">QoSの仕組み（詳説）</span>
+                        <p class="card-detail">音声パケットに優先度を設定し、ルータやスイッチで優先キューに入れます。混雑時は低優先の通信を抑制し、通話に必要な帯域と遅延を確保します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">QOS（QoS）の詳しい運用ポイント</span>
+                        <p class="card-detail">拠点内LANと拠点間回線の両方で優先制御を揃えることが重要です。音声の優先度を一貫して扱うことで、途中経路での遅延や混雑を抑えられます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">クラウド電話の同時接続数の目安</span>
+                        <p class="card-detail">同時接続数はサーバー性能・設定・ソフトウェアにより大きく変わります。中程度の性能ではおよそ1000〜3000の同時接続が目安で、高性能な環境では10,000以上を処理できる場合もあります。SIP/RTPの最適化、セッション管理、タイムアウト設定などの設計と、実際の負荷テストで上限を確認することが重要です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ポート枯渇と接続数の関係</span>
+                        <p class="card-detail">1台のサーバーが使えるダイナミックポート（49152〜65535）は約16,000個です。同時接続が増えるとポートが埋まり、新しい接続を受けられなくなります。これがいわゆる「ポート枯渇」で、サーバーダウンの一因になります。対策として複数サーバーへの負荷分散（スケールアウト）や、接続終了後のポート再利用の最適化が行われます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">スケーラビリティ（拡張性）</span>
+                        <p class="card-detail">1台のサーバーではポートやリソースに限界があるため、複数サーバーに接続を分散させることで同時接続数を増やします。クラウド環境では需要に応じてサーバーを追加・削減でき、ピーク時にも柔軟に対応できます。これにより、旅館やホテルの繁忙期でも安定した通話品質を維持できます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">帯域制御とは</span>
+                        <p class="card-detail">通話に必要な帯域を確保・制限して、他の通信の影響を抑えます。ピーク時でも音声が途切れにくくなります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">帯域とは（詳説）</span>
+                        <p class="card-detail">一定時間に送れるデータ量の上限を示す概念です。同時通話数やコーデックにより必要帯域が変わり、帯域が不足すると遅延や音切れの原因になります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">パケットとは</span>
+                        <p class="card-detail">ネットワークで送るデータを小さく分割した単位です。音声はパケットとして送られ、受信側で順序を整えて再生します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">パケット損失とは</span>
+                        <p class="card-detail">送信したパケットが途中で失われる現象です。音声が途切れたり、品質が低下する原因になります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">帯域制御の詳しい考え方</span>
+                        <p class="card-detail">同時通話数に応じて必要帯域を見積もり、最低限の確保枠（優先キュー）を設けます。動画や大容量通信を抑制し、音声に安定した帯域を割り当てることで、遅延やパケット損失を防ぎます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ジッタ対策とは</span>
+                        <p class="card-detail">パケット到着のばらつきを緩和する対策です。ジッタバッファなどで揺らぎを吸収し、音声の途切れや歪みを抑えます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ジッタとは</span>
+                        <p class="card-detail">パケット到着の時間が一定にならず、ばらつく現象です。ジッタが大きいと音声が途切れたり不自然になったりします。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ジッタ対策の詳しい考え方</span>
+                        <p class="card-detail">ネットワーク混雑で到着時間がずれると音声が乱れるため、受信側で一定時間ためてから再生します。バッファを長くすると安定性は上がりますが遅延が増えるため、用途に合わせて最適化します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">ジッタ対策の具体的な仕組み</span>
+                        <p class="card-detail">受信側は到着間隔を監視し、ジッタバッファの深さを動的に調整します。欠損時は無音挿入やパケット損失補正を行い、再生タイミングを一定に保ちます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">バックアップ回線</span>
+                        <p class="card-detail">メイン回線が断線した場合に備え、モバイル回線や別キャリアの回線を代替経路として用意します。自動切替（フェイルオーバー）により、利用者が意識しなくても通話が継続できる構成が理想です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">モバイル転送とは</span>
+                        <p class="card-detail">固定回線が使えない場合に、代表番号への着信を携帯電話へ転送する仕組みです。障害時の受付継続や、営業時間外の対応に活用されます。</p>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="security-ops">
+            <h2>11. セキュリティと運用</h2>
+            <details>
+                <summary id="security-ops-controls">認証・暗号化・監査</summary>
+                <div class="content">
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：銀行のセキュリティ体制</span>
+                        <p class="card-detail">クラウド電話のセキュリティは「銀行のセキュリティ体制」に似ています。認証は「キャッシュカードと暗証番号」、暗号化は「現金を護送車で運ぶ」、監査ログは「防犯カメラの記録」です。入口で本人確認し、データを暗号化して守り、万が一の時は記録を確認して原因を追跡します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">認証とアクセス制御</span>
+                        <p class="card-detail">ユーザーID・パスワードによるログイン認証、端末のMACアドレス登録、IPアドレス制限などで不正利用を防ぎます。正規の端末・ユーザーだけが通話できるよう、多層的に認証を行います。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">暗号化</span>
+                        <p class="card-detail">SIP/TLS（制御信号の暗号化）とSRTP（音声データの暗号化）を組み合わせ、通話の制御情報と音声内容の両方を第三者から保護します。特に公衆Wi-Fiや外部ネットワーク経由の通話では暗号化が不可欠です。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SIP/TLSとは</span>
+                        <p class="card-detail">SIPの信号をTLSで暗号化し、盗聴や改ざんを防ぐ仕組みです。通話の制御情報を安全にやり取りできます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SIP/TLSの詳しいポイント</span>
+                        <p class="card-detail">通話の開始・終了、着信先の決定といった制御情報を暗号化し、なりすましや盗聴を防ぎます。証明書で相互認証することで、正しい相手とだけ通信できます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SRTPとは</span>
+                        <p class="card-detail">音声データ（RTP）を暗号化する方式です。通話内容の盗聴リスクを下げ、プライバシーを保護します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SRTPの詳しいポイント</span>
+                        <p class="card-detail">音声パケットに暗号化と改ざん検知を適用し、通話内容と品質を守ります。鍵の配布方法（SDESやDTLS-SRTPなど）と併用して運用します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">SRTPの暗号化方式（詳説）</span>
+                        <p class="card-detail">RTPペイロードを暗号化し、認証タグで改ざんを検知します。通話確立時に共有された鍵を使い、パケットごとに暗号処理されるため、第三者の盗聴を防ぎます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">鍵の配布方法（詳説）</span>
+                        <p class="card-detail">SDESはSIPの信号内で暗号鍵を渡す方式で、設定が簡単ですが信号の保護が必須です。DTLS-SRTPはTLSで鍵交換を行い、盗聴リスクを下げます。運用要件に応じて使い分けます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">監査ログ</span>
+                        <p class="card-detail">通話履歴（誰がいつ誰に何分通話したか）、設定変更履歴（誰がいつ何を変更したか）を自動記録します。トラブル発生時の原因特定、不正利用の検知、コンプライアンス対応に活用されます。</p>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section id="deployment">
+            <h2>12. 導入ステップ</h2>
+            <details>
+                <summary id="deployment-steps">設計から切替まで</summary>
+                <div class="content">
+                    <div class="card-analogy">
+                        <span class="card-title">たとえ話：新居への引っ越しプロセス</span>
+                        <p class="card-detail">クラウド電話の導入は「引っ越し」に似ています。現状把握は「持ち物の棚卸し」、ネットワーク準備は「新居のインフラ整備」、パイロット導入は「一部屋だけ先に使ってみる」、本番切替は「全荷物を運び込んで生活開始」です。段階的に進めることで、失敗のリスクを最小限にします。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">1. 現状把握</span>
+                        <p class="card-detail">現在の番号体系（代表番号・内線番号・直通番号）、内線構成（何人が何回線使っているか）、通話量（ピーク時の同時通話数）を洗い出します。この情報がクラウド電話の設計の基礎になります。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">2. ネットワーク準備</span>
+                        <p class="card-detail">同時通話数に必要な帯域を見積もり、QoS設計で音声パケットの優先制御を設定します。拠点間回線の冗長化（バックアップ回線の確保）も行い、障害時にも通話が途切れない構成にします。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">帯域確保とQoS設計とは</span>
+                        <p class="card-detail">同時通話数に必要な帯域を見積もり、音声を優先する通信ルール（QoS）を設定します。これにより、混雑時でも通話品質を維持できます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">3. パイロット導入</span>
+                        <p class="card-detail">一部の部署や拠点で先行して試験運用します。実際の通話品質、着信ルールの動作、端末の使い勝手を検証し、問題があれば本番前に修正します。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">パイロット導入とは</span>
+                        <p class="card-detail">一部の部署や拠点で先行運用を行い、音声品質や運用ルールを検証する段階です。課題を洗い出して本番導入のリスクを下げます。</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-title">4. 本番切替</span>
+                        <p class="card-detail">番号ポータビリティでの番号移行、全スタッフへのトレーニングを実施し、切替後は監視を強化します。切替直後は旧システムとの並行運用期間を設け、万が一の問題に備えます。</p>
+                    </div>
+                    <div class="note">
+                        <strong>運用の要点：</strong><br>
+                        端末設定、着信ルール、BCP（障害時の連絡経路）を事前に固めることが成功の鍵です。
+                    </div>
+                    <div class="card">
+                        <span class="card-title">BCP（障害時の連絡経路）とは</span>
+                        <p class="card-detail">回線やクラウド障害が起きた際の連絡手段を事前に定める運用計画です。モバイル転送や代替番号の周知により、業務停止を最小化します。</p>
+                    </div>
+                </div>
+            </details>
+        </section>
+    </main>
+
+    <button class="back-to-top" id="backToTop" aria-label="ページトップへ戻る">▲</button>
+
+    <footer>
+        <p>📘 クラウド電話学習ノート ― 導入事例に学ぶ技術と運用の全体像</p>
+    </footer>
+
+    <script>
+        (function() {
+            'use strict';
+
+            const openBtn = document.getElementById('openMenu');
+            const closeBtn = document.getElementById('closeBtn');
+            const popupMenu = document.getElementById('popupMenu');
+            const overlay = document.getElementById('overlay');
+            const navLinks = popupMenu ? popupMenu.querySelectorAll('a') : [];
+
+            function openNav() {
+                if (!popupMenu || !overlay) return;
+                popupMenu.classList.add('open');
+                overlay.classList.add('active');
+                overlay.setAttribute('aria-hidden', 'false');
+                popupMenu.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+
+                const allDetails = popupMenu.querySelectorAll('details');
+                allDetails.forEach(detail => {
+                    detail.removeAttribute('open');
+                });
+
+                if (closeBtn) {
+                    setTimeout(() => {
+                        closeBtn.focus();
+                    }, 100);
+                }
+            }
+
+            function closeNav() {
+                if (!popupMenu || !overlay) return;
+                popupMenu.classList.remove('open');
+                overlay.classList.remove('active');
+                overlay.setAttribute('aria-hidden', 'true');
+                popupMenu.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+            }
+
+            if (openBtn) {
+                openBtn.addEventListener('click', openNav);
+            }
+            if (closeBtn) {
+                closeBtn.addEventListener('click', closeNav);
+            }
+            if (overlay) {
+                overlay.addEventListener('click', closeNav);
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    const targetId = link.getAttribute('href');
+                    if (targetId && targetId.startsWith('#')) {
+                        const targetElement = document.querySelector(targetId);
+                        if (targetElement) {
+                            setTimeout(() => {
+                                targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }, 100);
+                        }
+                    }
+                    closeNav();
+                });
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && popupMenu.classList.contains('open')) {
+                    closeNav();
+                }
+            });
+
+            // Back to top button
+            const backToTopBtn = document.getElementById('backToTop');
+            if (backToTopBtn) {
+                window.addEventListener('scroll', () => {
+                    if (window.scrollY > 400) {
+                        backToTopBtn.classList.add('visible');
+                    } else {
+                        backToTopBtn.classList.remove('visible');
+                    }
+                });
+                backToTopBtn.addEventListener('click', () => {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
+
+            if (popupMenu) {
+                const focusableElements = popupMenu.querySelectorAll('a, button');
+                const firstFocusable = focusableElements[0];
+                const lastFocusable = focusableElements[focusableElements.length - 1];
+
+                popupMenu.addEventListener('keydown', (e) => {
+                    if (e.key === 'Tab' && focusableElements.length > 0) {
+                        if (e.shiftKey) {
+                            if (document.activeElement === firstFocusable) {
+                                e.preventDefault();
+                                lastFocusable.focus();
+                            }
+                        } else {
+                            if (document.activeElement === lastFocusable) {
+                                e.preventDefault();
+                                firstFocusable.focus();
+                            }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
